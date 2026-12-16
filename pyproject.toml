@@ -1,0 +1,54 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "emailawesome"
+dynamic = ["version"]
+description = "Python SDK for the Email Awesome email validation API"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = ["httpx>=0.27,<1", "httpcore>=1,<2"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Typing :: Typed",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "pytest-timeout==2.4.0", "respx", "mypy", "ruff", "build", "pyyaml"]
+
+[tool.hatch.version]
+path = "src/emailawesome/_version.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/emailawesome"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/emailawesome", "openapi", "README.md", "LICENSE", "CHANGELOG.md", "SECURITY.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra -p timeout -m \"not smoke and not memory\""
+markers = [
+  "smoke: live smoke tests (run nightly by smoke.yml)",
+  "memory: ~600 MB memory-bound tests (excluded by default, run in CI with -m memory)",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.mypy]
+strict = true
+python_version = "3.11"
+files = ["src"]

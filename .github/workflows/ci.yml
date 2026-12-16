@@ -1,0 +1,100 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.12', '3.13', '3.14']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: pip install -e '.[dev]'
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: mypy src
+      - name: Unit tests
+        run: pytest -q -m "not smoke and not memory"
+      - name: Memory tests
+        if: matrix.python == '3.12'
+        timeout-minutes: 10
+        run: pytest -q -m memory
+      - name: Set up Node 22 for Prism
+        if: matrix.python == '3.12'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Contract tests (Prism)
+        if: matrix.python == '3.12'
+        run: pytest -q -m "not smoke and not memory" tests/contract
+        env:
+          PRISM: '1'
+
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Build with the pinned toolchain
+        run: |
+          python -m venv "$RUNNER_TEMP/build-env"
+          "$RUNNER_TEMP/build-env/bin/pip" install --require-hashes --only-binary :all: \
+            -r .github/release-tools/requirements.txt
+          "$RUNNER_TEMP/build-env/bin/python" -m build --no-isolation
+      - name: Verify wheel and sdist contents
+        run: python scripts/check_dist.py dist --package-dir src/emailawesome
+      - name: Audit runtime dependencies of the built wheel
+        run: |
+          python -m venv "$RUNNER_TEMP/runtime-env"
+          "$RUNNER_TEMP/runtime-env/bin/pip" install --require-hashes --only-binary :all: \
+            -r .github/release-tools/runtime-requirements.txt
+          "$RUNNER_TEMP/runtime-env/bin/pip" install --no-deps dist/*.whl
+          # Export only the SDK's dependency closure (pip freeze leaves out pip itself) and audit that.
+          "$RUNNER_TEMP/runtime-env/bin/pip" freeze --exclude emailawesome > "$RUNNER_TEMP/sdk-runtime.txt"
+          test -s "$RUNNER_TEMP/sdk-runtime.txt"
+          python -m venv "$RUNNER_TEMP/audit-tool"
+          "$RUNNER_TEMP/audit-tool/bin/pip" install --require-hashes --only-binary :all: \
+            -r .github/release-tools/audit-requirements.txt
+          # pip-audit has no severity filter: any known vulnerability fails (stricter than "high").
+          "$RUNNER_TEMP/audit-tool/bin/pip-audit" -r "$RUNNER_TEMP/sdk-runtime.txt" --no-deps --disable-pip --strict
+
+  dependency-review:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@2031cfc080254a8a887f58cffee85186f0e49e48 # v4.9.0
+        with:
+          fail-on-severity: high
+          comment-summary-in-pr: never

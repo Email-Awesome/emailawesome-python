@@ -1,0 +1,604 @@
+# GENERATED public SDK contract. Source of truth: validations.yaml + billing.yaml.
+# Structure equals the sources modulo summary/description, path prefix, security and the excluded
+# internal/ignored parameters (x_validation_origin, with_headers); drift is checked in CI.
+openapi: 3.1.0
+info:
+  title: Email Awesome public API (SDK subset)
+  version: 1.0.0
+  description: 'Derived from the validations and billing API contracts. Do not edit by hand: regenerate with scripts/contracts/bundle_public_sdk.py;
+    drift is checked in CI. Async validation (createValidation, createBulkValidation) is the recommended, most accurate
+    mode; realtime is faster but may be less conclusive. Every operation may also return 403 or 429 from the API
+    Gateway (GatewayError body).'
+servers:
+- url: https://api.emailawesome.com
+  description: Production
+security:
+- apiKeyAuth: []
+paths:
+  /api/validations/email_validation:
+    post:
+      operationId: createValidation
+      summary: Create an async validation (recommended)
+      description: 'Recommended: most accurate result. Returns at once; the result is sent to results_callback when
+        complete and can be read with getValidation. Running out of credits shows as status REJECTED_INSUFFICIENT_CREDITS
+        on the validation, not as an error here.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - email
+              additionalProperties: true
+              properties:
+                email:
+                  type: string
+                  format: email
+                results_callback:
+                  $ref: '#/components/schemas/EmailValidationCallback'
+                force_cache_refresh:
+                  type: boolean
+                  default: false
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailValidation'
+          description: Created
+  /api/validations/email_validation/{id}:
+    get:
+      operationId: getValidation
+      summary: Get a validation
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailValidation'
+          description: OK
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KnownErrors'
+          description: Not found
+  /api/validations/email_validation_bulk:
+    post:
+      operationId: createBulkValidation
+      summary: Create async validations in bulk (recommended)
+      description: 'Recommended: most accurate results. Up to 200 addresses per request. Results are sent to results_callback
+        per validation.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailValidationBulkRequest'
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accepted_validations:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/EmailValidation'
+                  rejected_validations:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+          description: Created
+        '400':
+          $ref: '#/components/responses/BulkUploadError'
+  /api/validations/lists_bulk:
+    post:
+      operationId: createCsvList
+      summary: Upload a CSV list
+      description: Creates a validation list from a CSV file. A first row with no valid email is treated as a header.
+        Re-uploading a byte-identical file within the duplicate window returns 409 duplicate_list_upload.
+      parameters:
+      - name: include_emails
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: true
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                include_emails:
+                  type: boolean
+                  default: true
+                contact_list_id:
+                  $ref: '#/components/schemas/ContactListId'
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationList'
+          description: Created
+        '400':
+          $ref: '#/components/responses/BulkUploadError'
+        '409':
+          $ref: '#/components/responses/DuplicateListUpload'
+  /api/validations/lists/{list_id}:
+    get:
+      operationId: getValidationList
+      summary: Get a list with progress and metrics
+      parameters:
+      - name: list_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationListWithMetrics'
+          description: OK
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KnownErrors'
+          description: Not found
+  /api/validations/lists/{list_id}/export:
+    post:
+      operationId: createValidationListExport
+      summary: Create a results download link
+      description: Returns a time-limited link to the list's results CSV, optionally filtered by email_address_status.
+      parameters:
+      - name: list_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: status
+        in: query
+        required: false
+        style: form
+        explode: true
+        schema:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmailAddressStatus'
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListExport'
+              example:
+                id: 0b9f1c2e-3d4a-4e5f-8a6b-7c8d9e0f1a2b
+                download_link: https://files.example.com/exports/0b9f1c2e-3d4a-4e5f-8a6b-7c8d9e0f1a2b.csv
+          description: Created
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KnownErrors'
+          description: Not found
+  /api/validations/email_validation/realtime/direct:
+    post:
+      operationId: validateRealtimeDirect
+      summary: Realtime validation (standard)
+      description: 'Synchronous, server budget about 9 s. Faster than async validation but may be less conclusive:
+        use async validation when accuracy matters.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RealtimeValidationRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RealtimeValidationResult'
+          description: OK
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KnownErrors'
+          description: Bad request
+  /api/validations/email_validation/realtime/direct/extended:
+    post:
+      operationId: validateRealtimeDirectExtended
+      summary: Realtime validation (extended)
+      description: 'Synchronous, server budget about 29 s. Faster than async validation but may be less conclusive:
+        use async validation when accuracy matters.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RealtimeValidationRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RealtimeValidationResult'
+          description: OK
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KnownErrors'
+          description: Bad request
+  /api/billing/me:
+    get:
+      operationId: getMyWallet
+      summary: Account status
+      description: Credit balance and current subscription of the API key's account.
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Wallet'
+          description: OK
+components:
+  schemas:
+    ContactListId:
+      type: string
+    DuplicateListUploadError:
+      type: object
+      required:
+      - code
+      - message
+      properties:
+        code:
+          type: string
+          const: duplicate_list_upload
+        message:
+          type: string
+        id:
+          type: string
+        name:
+          type: string
+        creation_date:
+          type: string
+          format: date-time
+    EmailAddressStatus:
+      type: string
+      enum:
+      - PENDING
+      - VALID
+      - INVALID
+      - UNKNOWN
+      - CATCH_ALL
+    EmailValidation:
+      type: object
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+        email_address:
+          type: string
+        email_address_status:
+          type: string
+        creation_date:
+          type: string
+        last_modification_date:
+          type: string
+    EmailValidationBulkRequest:
+      type: object
+      required:
+      - emails
+      additionalProperties: true
+      properties:
+        emails:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            type: string
+        results_callback:
+          $ref: '#/components/schemas/EmailValidationCallback'
+        contact_list_id:
+          $ref: '#/components/schemas/ContactListId'
+    EmailValidationCallback:
+      type: object
+      required:
+      - url
+      - method
+      properties:
+        url:
+          type: string
+          minLength: 1
+        method:
+          type: string
+          pattern: (?i)^(GET|POST|PUT|DELETE|HEAD|PATCH)$
+        headers:
+          type: object
+          additionalProperties:
+            type: string
+    EmailValidationStatus:
+      type: string
+      enum:
+      - PENDING_BILLING
+      - PENDING
+      - IN_PROGRESS
+      - COMPLETE
+      - FAILED
+      - FAILED_EXPIRED
+      - IN_PROGRESS_EXPIRED
+      - PENDING_EXPIRED
+      - REJECTED_INSUFFICIENT_CREDITS
+      - BILLING_EXPIRED
+    GatewayError:
+      type: object
+      description: Body of API Gateway rejections (403 invalid key, 429 throttled).
+      properties:
+        message:
+          type: string
+    KnownErrors:
+      type: object
+      properties:
+        size:
+          type: integer
+        uuid:
+          type: string
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              code:
+                type: string
+              message:
+                type: string
+              trace:
+                type: string
+    ListExport:
+      type: object
+      required:
+      - id
+      - download_link
+      properties:
+        id:
+          type: string
+        download_link:
+          type: string
+    RealtimeValidationRequest:
+      type: object
+      required:
+      - email_address
+      properties:
+        email_address:
+          type: string
+          format: email
+    RealtimeValidationResult:
+      type: object
+      properties:
+        email_address:
+          type: string
+        status:
+          type: string
+        classification:
+          type: string
+        mx_records:
+          type: array
+          items:
+            type: object
+            properties:
+              pref:
+                type: integer
+              hostname:
+                type: string
+              priority:
+                type: integer
+                readOnly: true
+              exchange:
+                type: string
+                readOnly: true
+        validator:
+          type: string
+        domain:
+          type: string
+        root_domain:
+          type: string
+        inferred_email_provider:
+          type: string
+        ips:
+          type: array
+          items:
+            type: string
+        deliverable:
+          type: boolean
+          readOnly: true
+        risk_level:
+          type: string
+          enum:
+          - LOW
+          - HIGH
+          readOnly: true
+    Subscription:
+      type: object
+      properties:
+        id:
+          type: string
+        plan:
+          type: object
+        next_renewal_date:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        cancel_at_period_end:
+          type: boolean
+        cancel_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+    TopUpQuote:
+      type: object
+      required:
+      - enabled
+      additionalProperties: false
+      properties:
+        enabled:
+          type: boolean
+        price_per_thousand_cents:
+          type: integer
+          minimum: 1
+        min_credits:
+          type: integer
+        step:
+          type: integer
+          const: 1000
+        purchased_balance:
+          type: integer
+          minimum: 0
+      examples:
+      - enabled: true
+        price_per_thousand_cents: 420
+        min_credits: 1000
+        step: 1000
+        purchased_balance: 5000
+      - enabled: false
+    ValidationList:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        status:
+          type: string
+        emails:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmailValidation'
+        total_emails:
+          type: integer
+        creation_date:
+          type: string
+        last_modification_date:
+          type: string
+        results_callback:
+          type: object
+          additionalProperties: true
+    ValidationListWithMetrics:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        status:
+          $ref: '#/components/schemas/EmailValidationStatus'
+        progress:
+          type: number
+        email_metrics:
+          type: object
+          properties:
+            valid_emails:
+              type: integer
+            invalid_emails:
+              type: integer
+            unknown_emails:
+              type: integer
+            catch_all_emails:
+              type: integer
+            pending_emails:
+              type: integer
+        validation_email_metrics:
+          type: object
+          properties:
+            pending:
+              type: integer
+            completed:
+              type: integer
+            failed:
+              type: integer
+            in_progress:
+              type: integer
+            total:
+              type: integer
+              readOnly: true
+        billing_debit_transaction:
+          type:
+          - object
+          - 'null'
+          properties:
+            id:
+              type: string
+            credits:
+              type: string
+        creation_date:
+          type: string
+        last_modification_date:
+          type: string
+    Wallet:
+      type: object
+      properties:
+        id:
+          type: string
+        balance:
+          type: integer
+        last_modification_date:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        subscription:
+          oneOf:
+          - $ref: '#/components/schemas/Subscription'
+          - type: 'null'
+        top_up:
+          $ref: '#/components/schemas/TopUpQuote'
+  responses:
+    BulkUploadError:
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/KnownErrors'
+      description: Error
+    DuplicateListUpload:
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: '#/components/schemas/KnownErrors'
+            - type: object
+              properties:
+                errors:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/DuplicateListUploadError'
+      description: Error
+  securitySchemes:
+    apiKeyAuth:
+      type: apiKey
+      in: header
+      name: x-api-key
+      description: Your Email Awesome API key.

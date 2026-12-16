@@ -1,0 +1,2145 @@
+{
+ "version": 1,
+ "rule": "token-v1",
+ "cases": [
+  {
+   "id": "plain-simple",
+   "kind": "text",
+   "input": "contact a@b.com now",
+   "expected": "contact [EMAIL] now",
+   "notes": "Basic address surrounded by words."
+  },
+  {
+   "id": "plain-only",
+   "kind": "text",
+   "input": "a@b.com",
+   "expected": "[EMAIL]",
+   "notes": "Whole text is one address."
+  },
+  {
+   "id": "plain-subdomain-plus",
+   "kind": "text",
+   "input": "first.last+tag@mail.example.co.uk",
+   "expected": "[EMAIL]",
+   "notes": "Dots, plus tag, subdomains."
+  },
+  {
+   "id": "plain-two-spaces",
+   "kind": "text",
+   "input": "x  a@b.com   y",
+   "expected": "x  [EMAIL]   y",
+   "notes": "Runs of separators are preserved exactly."
+  },
+  {
+   "id": "plain-tab-newline",
+   "kind": "text",
+   "input": "a@b.com\tfoo\nc@d.org\r\nend",
+   "expected": "[EMAIL]\tfoo\n[EMAIL]\r\nend",
+   "notes": "Tab, LF and CRLF separators preserved."
+  },
+  {
+   "id": "plain-nbsp-separator",
+   "kind": "text",
+   "input": "a@b.com\u00a0c@d.org",
+   "expected": "[EMAIL]\u00a0[EMAIL]",
+   "notes": "U+00A0 is White_Space so it separates tokens and is preserved."
+  },
+  {
+   "id": "plain-emspace-ideographic",
+   "kind": "text",
+   "input": "a@b.com\u2003c@d.org\u3000e@f.net",
+   "expected": "[EMAIL]\u2003[EMAIL]\u3000[EMAIL]",
+   "notes": "U+2003 and U+3000 are White_Space separators."
+  },
+  {
+   "id": "plain-nel-ls",
+   "kind": "text",
+   "input": "a@b.com\u0085c@d.org\u2028e@f.net",
+   "expected": "[EMAIL]\u0085[EMAIL]\u2028[EMAIL]",
+   "notes": "U+0085 NEL and U+2028 LINE SEPARATOR are White_Space."
+  },
+  {
+   "id": "plain-two-addresses-comma",
+   "kind": "text",
+   "input": "a@b.com, c@d.org",
+   "expected": "[EMAIL], [EMAIL]",
+   "notes": "Trailing comma stays outside."
+  },
+  {
+   "id": "plain-glued-addresses",
+   "kind": "text",
+   "input": "a@b.com,c@d.org;e@f.net",
+   "expected": "[EMAIL]",
+   "notes": "No whitespace between them: one token, one replacement."
+  },
+  {
+   "id": "plain-glued-semicolon-end",
+   "kind": "text",
+   "input": "a@b.com;c@d.org;",
+   "expected": "[EMAIL];",
+   "notes": "One token; trailing semicolon is kept."
+  },
+  {
+   "id": "plain-multiple-at",
+   "kind": "text",
+   "input": "a@b@c.com",
+   "expected": "[EMAIL]",
+   "notes": "Several @ in one token is still one email token."
+  },
+  {
+   "id": "plain-already-redacted",
+   "kind": "text",
+   "input": "sent to [EMAIL] ok",
+   "expected": "sent to [EMAIL] ok",
+   "notes": "Placeholder text without @ is not an email token; unchanged."
+  },
+  {
+   "id": "plain-prefix-label",
+   "kind": "text",
+   "input": "Email:a@b.com",
+   "expected": "[EMAIL]",
+   "notes": "Colon before the address is not a leading char to keep; the whole token is replaced."
+  },
+  {
+   "id": "plain-comma-prefix",
+   "kind": "text",
+   "input": ",a@b.com",
+   "expected": "[EMAIL]",
+   "notes": "Leading comma is not in the leading set, so it is swallowed."
+  },
+  {
+   "id": "plain-trailing-dash",
+   "kind": "text",
+   "input": "a@b.com-",
+   "expected": "[EMAIL]",
+   "notes": "Hyphen is not a trailing char to keep."
+  },
+  {
+   "id": "punct-trailing-dot",
+   "kind": "text",
+   "input": "write to a@b.com.",
+   "expected": "write to [EMAIL].",
+   "notes": "Trailing dot kept outside."
+  },
+  {
+   "id": "punct-trailing-dots",
+   "kind": "text",
+   "input": "a@b.com...",
+   "expected": "[EMAIL]...",
+   "notes": "All trailing dots kept."
+  },
+  {
+   "id": "punct-trailing-mixed",
+   "kind": "text",
+   "input": "a@b.com!?",
+   "expected": "[EMAIL]!?",
+   "notes": ""
+  },
+  {
+   "id": "punct-parens",
+   "kind": "text",
+   "input": "(a@b.com).",
+   "expected": "([EMAIL]).",
+   "notes": "Leading ( and trailing ). kept."
+  },
+  {
+   "id": "punct-brackets",
+   "kind": "text",
+   "input": "[a@b.com]",
+   "expected": "[[EMAIL]]",
+   "notes": "Brackets kept; yields [[EMAIL]]."
+  },
+  {
+   "id": "punct-braces",
+   "kind": "text",
+   "input": "{a@b.com}",
+   "expected": "{[EMAIL]}",
+   "notes": ""
+  },
+  {
+   "id": "punct-angle",
+   "kind": "text",
+   "input": "<a@b.com>,",
+   "expected": "<[EMAIL]>,",
+   "notes": "Angle brackets and comma kept."
+  },
+  {
+   "id": "punct-double-angle",
+   "kind": "text",
+   "input": "<<a@b.com>>",
+   "expected": "<<[EMAIL]>>",
+   "notes": ""
+  },
+  {
+   "id": "punct-single-quotes",
+   "kind": "text",
+   "input": "'a@b.com'",
+   "expected": "'[EMAIL]'",
+   "notes": "Single quotes kept."
+  },
+  {
+   "id": "punct-double-quotes",
+   "kind": "text",
+   "input": "\"a@b.com\"",
+   "expected": "[EMAIL]",
+   "notes": "Step 5: a double quote is never kept outside [EMAIL]; both the leading and the trailing quote are swallowed."
+  },
+  {
+   "id": "punct-mixed-wrap",
+   "kind": "text",
+   "input": "(\"a@b.com\").",
+   "expected": "([EMAIL]).",
+   "notes": "Leading ( and trailing ). stay outside; the quotes in between are swallowed."
+  },
+  {
+   "id": "punct-colon-semicolon",
+   "kind": "text",
+   "input": "a@b.com:",
+   "expected": "[EMAIL]:",
+   "notes": ""
+  },
+  {
+   "id": "punct-closing-run",
+   "kind": "text",
+   "input": "see (a@b.com'),",
+   "expected": "see ([EMAIL]'),",
+   "notes": "Trailing run ' ) , all in the trailing set."
+  },
+  {
+   "id": "punct-mailto",
+   "kind": "text",
+   "input": "mailto:a@b.com",
+   "expected": "[EMAIL]",
+   "notes": "mailto: prefix is not in the leading set; swallowed."
+  },
+  {
+   "id": "punct-angle-name",
+   "kind": "text",
+   "input": "John <a@b.com>",
+   "expected": "John <[EMAIL]>",
+   "notes": ""
+  },
+  {
+   "id": "punct-all-at-parens",
+   "kind": "text",
+   "input": "(@)",
+   "expected": "([EMAIL])",
+   "notes": "Lone @ inside parens."
+  },
+  {
+   "id": "ctl-no-at",
+   "kind": "text",
+   "input": "no at sign here",
+   "expected": "no at sign here",
+   "notes": "Non-email control; byte-identical."
+  },
+  {
+   "id": "ctl-empty",
+   "kind": "text",
+   "input": "",
+   "expected": "",
+   "notes": "Empty text."
+  },
+  {
+   "id": "ctl-whitespace-only",
+   "kind": "text",
+   "input": " \t\n  ",
+   "expected": " \t\n  ",
+   "notes": "Only separators; unchanged."
+  },
+  {
+   "id": "ctl-percent-only",
+   "kind": "text",
+   "input": "50% off, 100 % sure",
+   "expected": "50% off, 100 % sure",
+   "notes": "% not followed by 40 is no email token."
+  },
+  {
+   "id": "ctl-punct-only",
+   "kind": "text",
+   "input": "... !!! ??? ()",
+   "expected": "... !!! ??? ()",
+   "notes": "Punctuation tokens without @ unchanged."
+  },
+  {
+   "id": "ctl-cjk-text",
+   "kind": "text",
+   "input": "\u65e5\u672c\u8a9e\u306e\u30c6\u30ad\u30b9\u30c8 \u0939\u093f\u0928\u094d\u0926\u0940 \u0e44\u0e17\u0e22",
+   "expected": "\u65e5\u672c\u8a9e\u306e\u30c6\u30ad\u30b9\u30c8 \u0939\u093f\u0928\u094d\u0926\u0940 \u0e44\u0e17\u0e22",
+   "notes": "Non-email CJK/Devanagari/Thai text (already NFC); unchanged."
+  },
+  {
+   "id": "ctl-long-token",
+   "kind": "text",
+   "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "expected": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "notes": "Long token without @ unchanged."
+  },
+  {
+   "id": "ctl-zwsp-not-separator",
+   "kind": "text",
+   "input": "before\u200bafter a@b.com",
+   "expected": "before\u200bafter [EMAIL]",
+   "notes": "U+200B is not White_Space: stays inside its token; no @ so unchanged."
+  },
+  {
+   "id": "ctl-html-no-email",
+   "kind": "text",
+   "input": "<p>Hello <b>world</b></p>",
+   "expected": "<p>Hello <b>world</b></p>",
+   "notes": ""
+  },
+  {
+   "id": "over-lone-at",
+   "kind": "text",
+   "input": "@",
+   "expected": "[EMAIL]",
+   "notes": "A lone @ IS an email token under the rule: over-redaction."
+  },
+  {
+   "id": "over-price-at",
+   "kind": "text",
+   "input": "price 5 @ 3",
+   "expected": "price 5 [EMAIL] 3",
+   "notes": "Over-redaction: lone @ token becomes [EMAIL]."
+  },
+  {
+   "id": "over-meet-at",
+   "kind": "text",
+   "input": "meet @ 5pm",
+   "expected": "meet [EMAIL] 5pm",
+   "notes": "Over-redaction."
+  },
+  {
+   "id": "over-handle",
+   "kind": "text",
+   "input": "follow @someone",
+   "expected": "follow [EMAIL]",
+   "notes": "Over-redaction: social handle."
+  },
+  {
+   "id": "over-trailing-at",
+   "kind": "text",
+   "input": "foo@",
+   "expected": "[EMAIL]",
+   "notes": "Over-redaction: no domain."
+  },
+  {
+   "id": "over-percent40-word",
+   "kind": "text",
+   "input": "100%40 off",
+   "expected": "[EMAIL] off",
+   "notes": "Over-redaction: %40 inside a token makes it an email token."
+  },
+  {
+   "id": "uni-cjk",
+   "kind": "text",
+   "input": "\u7528\u6237@\u4f8b\u5b50.\u5e7f\u544a",
+   "expected": "[EMAIL]",
+   "notes": "CJK local part and IDN domain."
+  },
+  {
+   "id": "uni-devanagari",
+   "kind": "text",
+   "input": "\u0909\u092a\u092f\u094b\u0917\u0915\u0930\u094d\u0924\u093e@\u0909\u0926\u093e\u0939\u0930\u0923.\u092d\u093e\u0930\u0924",
+   "expected": "[EMAIL]",
+   "notes": "Devanagari with combining vowel signs and virama."
+  },
+  {
+   "id": "uni-thai",
+   "kind": "text",
+   "input": "\u0e1c\u0e39\u0e49\u0e43\u0e0a\u0e49@\u0e15\u0e31\u0e27\u0e2d\u0e22\u0e48\u0e32\u0e07.\u0e44\u0e17\u0e22",
+   "expected": "[EMAIL]",
+   "notes": "Thai with combining tone marks."
+  },
+  {
+   "id": "uni-latin-idn",
+   "kind": "text",
+   "input": "m\u00fcller@m\u00fcnchen.de",
+   "expected": "[EMAIL]",
+   "notes": "Latin-1 precomposed letters."
+  },
+  {
+   "id": "uni-punycode",
+   "kind": "text",
+   "input": "user@xn--bcher-kva.example",
+   "expected": "[EMAIL]",
+   "notes": "Punycode domain."
+  },
+  {
+   "id": "uni-nfc-input",
+   "kind": "text",
+   "input": "jos\u00e9@example.com",
+   "expected": "[EMAIL]",
+   "notes": "NFC precomposed address."
+  },
+  {
+   "id": "uni-nfd-input",
+   "kind": "text",
+   "input": "jose\u0301@example.com",
+   "expected": "[EMAIL]",
+   "notes": "NFD address (e + U+0301)."
+  },
+  {
+   "id": "uni-nfd-control",
+   "kind": "text",
+   "input": "cafe\u0301 au lait",
+   "expected": "caf\u00e9 au lait",
+   "notes": "Non-email text is normalised to NFC, so NFD input differs from expected by design."
+  },
+  {
+   "id": "uni-nfd-with-email",
+   "kind": "text",
+   "input": "cafe\u0301 a@b.com",
+   "expected": "caf\u00e9 [EMAIL]",
+   "notes": "NFC applies to the non-email part of the same text."
+  },
+  {
+   "id": "uni-zwj",
+   "kind": "text",
+   "input": "a\u200d@b.com",
+   "expected": "[EMAIL]",
+   "notes": "ZWJ before @."
+  },
+  {
+   "id": "uni-zwnj-domain",
+   "kind": "text",
+   "input": "a@b\u200c.com",
+   "expected": "[EMAIL]",
+   "notes": "ZWNJ in the domain."
+  },
+  {
+   "id": "uni-zwj-token-glue",
+   "kind": "text",
+   "input": "x\u200da@b.com y",
+   "expected": "[EMAIL] y",
+   "notes": "ZWJ is not White_Space; it glues x and the address into one token."
+  },
+  {
+   "id": "uni-zwj-between-words",
+   "kind": "text",
+   "input": "x\u200d y",
+   "expected": "x\u200d y",
+   "notes": "ZWJ is kept; no @ so unchanged."
+  },
+  {
+   "id": "uni-combining-after-local",
+   "kind": "text",
+   "input": "a\u0301\u0302@b.com",
+   "expected": "[EMAIL]",
+   "notes": "Stacked combining marks (NFC leaves them)."
+  },
+  {
+   "id": "at-fullwidth",
+   "kind": "text",
+   "input": "user\uff20example.com",
+   "expected": "[EMAIL]",
+   "notes": "Fullwidth commercial at U+FF20."
+  },
+  {
+   "id": "at-fullwidth-all",
+   "kind": "text",
+   "input": "\uff55\uff53\uff45\uff52\uff20\uff45\uff58\uff41\uff4d\uff50\uff4c\uff45\uff0e\uff43\uff4f\uff4d",
+   "expected": "[EMAIL]",
+   "notes": "All characters fullwidth; NFC does not fold them, U+FF20 still matches."
+  },
+  {
+   "id": "at-small",
+   "kind": "text",
+   "input": "user\ufe6bexample.com",
+   "expected": "[EMAIL]",
+   "notes": "Small commercial at U+FE6B."
+  },
+  {
+   "id": "at-small-parens",
+   "kind": "text",
+   "input": "(user\ufe6bexample.com).",
+   "expected": "([EMAIL]).",
+   "notes": ""
+  },
+  {
+   "id": "pct40-lower",
+   "kind": "text",
+   "input": "user%40example.com",
+   "expected": "[EMAIL]",
+   "notes": "Percent-encoded @."
+  },
+  {
+   "id": "pct40-upper-domain",
+   "kind": "text",
+   "input": "USER%40EXAMPLE.COM",
+   "expected": "[EMAIL]",
+   "notes": "Upper-case letters around %40."
+  },
+  {
+   "id": "pct40-trailing",
+   "kind": "text",
+   "input": "(a%40b.com)",
+   "expected": "([EMAIL])",
+   "notes": ""
+  },
+  {
+   "id": "pct40-quoted-url",
+   "kind": "text",
+   "input": "http://x.example/?q=%22john%20doe%22%40x.com",
+   "expected": "[EMAIL]",
+   "notes": "URL-encoded quoted address; one token with %40."
+  },
+  {
+   "id": "local-70",
+   "kind": "text",
+   "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@example.com",
+   "expected": "[EMAIL]",
+   "notes": "70-char local part."
+  },
+  {
+   "id": "local-100-dots",
+   "kind": "text",
+   "input": "ab.ab.ab.ab.ab.ab.ab.ab.ab.ab.ab.ab.ab.ab.ab.ab.ab.ab.ab.ab.ab.ab.ab.ab.ab.ab.ab.ab.ab.ab.ab.ab.ab.ab.x@example.com",
+   "expected": "[EMAIL]",
+   "notes": "~100-char local part with dots."
+  },
+  {
+   "id": "local-70-in-text",
+   "kind": "text",
+   "input": "ping bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb@example.com today",
+   "expected": "ping [EMAIL] today",
+   "notes": ""
+  },
+  {
+   "id": "domain-localhost",
+   "kind": "text",
+   "input": "user@localhost",
+   "expected": "[EMAIL]",
+   "notes": ""
+  },
+  {
+   "id": "domain-ipv4",
+   "kind": "text",
+   "input": "user@[192.168.0.1]",
+   "expected": "[EMAIL]]",
+   "notes": "IP literal: the trailing ] is in the trailing set and stays outside, giving [EMAIL]]. Intentional."
+  },
+  {
+   "id": "domain-ipv6",
+   "kind": "text",
+   "input": "user@[IPv6:2001:db8::1]",
+   "expected": "[EMAIL]]",
+   "notes": "Same as ipv4: trailing ] kept."
+  },
+  {
+   "id": "domain-ipv4-angle",
+   "kind": "text",
+   "input": "<user@[10.0.0.1]>",
+   "expected": "<[EMAIL]]>",
+   "notes": "Trailing run is ]> ."
+  },
+  {
+   "id": "domain-bare-ip",
+   "kind": "text",
+   "input": "user@192.168.0.1",
+   "expected": "[EMAIL]",
+   "notes": ""
+  },
+  {
+   "id": "quoted-space",
+   "kind": "text",
+   "input": "\"john doe\"@x.com",
+   "expected": "[EMAIL]",
+   "notes": "Two tokens; the second contains \"@ with no earlier quote, so it extends back to the token starting with \"."
+  },
+  {
+   "id": "quoted-space-trailing-dot",
+   "kind": "text",
+   "input": "mail \"john doe\"@x.com.",
+   "expected": "mail [EMAIL].",
+   "notes": "Trailing dot after the domain stays outside."
+  },
+  {
+   "id": "quoted-in-sentence",
+   "kind": "text",
+   "input": "To: \"john doe\"@x.com, other",
+   "expected": "To: [EMAIL], other",
+   "notes": ""
+  },
+  {
+   "id": "quoted-three-words",
+   "kind": "text",
+   "input": "\"a b c\"@x.com",
+   "expected": "[EMAIL]",
+   "notes": ""
+  },
+  {
+   "id": "quoted-parens-separate",
+   "kind": "text",
+   "input": "( \"john doe\"@x.com )",
+   "expected": "( [EMAIL] )",
+   "notes": "Parens are separate tokens here."
+  },
+  {
+   "id": "quoted-tab",
+   "kind": "text",
+   "input": "\"john\tdoe\"@x.com",
+   "expected": "[EMAIL]",
+   "notes": "Tab inside the quoted part is a separator; the span still extends."
+  },
+  {
+   "id": "quoted-newline-nbsp",
+   "kind": "text",
+   "input": "\"john\u00a0doe\n smith\"@x.com",
+   "expected": "[EMAIL]",
+   "notes": "NBSP, LF and space inside quoted part."
+  },
+  {
+   "id": "quoted-escaped-quote",
+   "kind": "text",
+   "input": "\"a b\\\"c d\"@x.com",
+   "expected": "[EMAIL]",
+   "notes": "Escaped quote in the middle token (token b\\\"c does not itself contain \"@); extends from \"a."
+  },
+  {
+   "id": "quoted-escaped-quote-first",
+   "kind": "text",
+   "input": "\"a\\\" b\"@x.com",
+   "expected": "[EMAIL]",
+   "notes": "First token is \"a\\\" (starts with a quote)."
+  },
+  {
+   "id": "quoted-nearest-opening",
+   "kind": "text",
+   "input": "\"x \"a b\"@y.com",
+   "expected": "\"x [EMAIL]",
+   "notes": "Extension stops at the NEAREST token starting with \"; the earlier \"x stays."
+  },
+  {
+   "id": "quoted-preceding-words",
+   "kind": "text",
+   "input": "hello there \"a b\"@x.com bye",
+   "expected": "hello there [EMAIL] bye",
+   "notes": "Words before the opening quote are untouched."
+  },
+  {
+   "id": "quoted-no-opening-far",
+   "kind": "text",
+   "input": "\"start w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w end\"@x.com",
+   "expected": "\"start w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w [EMAIL]",
+   "notes": "Opening quote token is more than 16 tokens back: no extension; only the token with \"@ is replaced."
+  },
+  {
+   "id": "quoted-no-opening-at-all",
+   "kind": "text",
+   "input": "foo bar baz\"@x.com",
+   "expected": "foo bar [EMAIL]",
+   "notes": "No token starts with \": only the email token is replaced."
+  },
+  {
+   "id": "quoted-unicode",
+   "kind": "text",
+   "input": "\"\u7528 \u6237\"@\u4f8b.\u5e7f",
+   "expected": "[EMAIL]",
+   "notes": "Quoted CJK local part with space."
+  },
+  {
+   "id": "quoted-escaped-u",
+   "kind": "text",
+   "input": "\\u0022john doe\\u0022\\u0040x.com",
+   "expected": "[EMAIL]",
+   "notes": "Decoded first (non-JSON text): \"john doe\"@x.com."
+  },
+  {
+   "id": "url-query",
+   "kind": "text",
+   "input": "https://example.com/?email=a@b.com&x=1",
+   "expected": "[EMAIL]",
+   "notes": "Whole URL token replaced."
+  },
+  {
+   "id": "url-query-pct",
+   "kind": "text",
+   "input": "https://example.com/?email=a%40b.com&x=1",
+   "expected": "[EMAIL]",
+   "notes": ""
+  },
+  {
+   "id": "url-query-parens",
+   "kind": "text",
+   "input": "(see https://example.com/?e=a%40b.com)",
+   "expected": "(see [EMAIL])",
+   "notes": "Trailing ) kept."
+  },
+  {
+   "id": "url-no-email",
+   "kind": "text",
+   "input": "https://example.com/path?x=1",
+   "expected": "https://example.com/path?x=1",
+   "notes": "Control."
+  },
+  {
+   "id": "html-anchor",
+   "kind": "text",
+   "input": "<p>Contact <a href=\"mailto:a@b.com\">a@b.com</a></p>",
+   "expected": "<p>Contact <a [EMAIL]>",
+   "notes": "Token href=...</p> is one email token; only trailing > survives. Over-redaction."
+  },
+  {
+   "id": "html-spaced",
+   "kind": "text",
+   "input": "<td> a@b.com </td>",
+   "expected": "<td> [EMAIL] </td>",
+   "notes": ""
+  },
+  {
+   "id": "html-text-then-tag",
+   "kind": "text",
+   "input": "<p>Email: a@b.com</p>",
+   "expected": "<p>Email: [EMAIL]>",
+   "notes": "Token a@b.com</p> becomes [EMAIL] plus trailing >."
+  },
+  {
+   "id": "html-entity-at",
+   "kind": "text",
+   "input": "<p>a&#64;b.com</p>",
+   "expected": "<p>a&#64;b.com</p>",
+   "notes": "HTML numeric entity is NOT decoded by the rule; no @ present; unchanged."
+  },
+  {
+   "id": "html-multiline",
+   "kind": "text",
+   "input": "<ul>\n  <li>a@b.com</li>\n  <li>none</li>\n</ul>",
+   "expected": "<ul>\n  <[EMAIL]>\n  <li>none</li>\n</ul>",
+   "notes": "Leading < kept, then the rest of the token (li>a@b.com</li>) is replaced, keeping trailing >."
+  },
+  {
+   "id": "esc-at",
+   "kind": "text",
+   "input": "user\\u0040example.com",
+   "expected": "[EMAIL]",
+   "notes": "Non-JSON text: \\u0040 decodes to @."
+  },
+  {
+   "id": "esc-at-upper-hex",
+   "kind": "text",
+   "input": "user\\u0040EXAMPLE.COM",
+   "expected": "[EMAIL]",
+   "notes": ""
+  },
+  {
+   "id": "esc-fullwidth",
+   "kind": "text",
+   "input": "user\\uff20example.com",
+   "expected": "[EMAIL]",
+   "notes": "Decodes to U+FF20."
+  },
+  {
+   "id": "esc-fullwidth-upper",
+   "kind": "text",
+   "input": "user\\uFF20example.com",
+   "expected": "[EMAIL]",
+   "notes": "Upper-case hex digits."
+  },
+  {
+   "id": "esc-space",
+   "kind": "text",
+   "input": "a\\u0020b@c.com",
+   "expected": "a [EMAIL]",
+   "notes": "Decoded space becomes a separator before tokenisation."
+  },
+  {
+   "id": "esc-newline",
+   "kind": "text",
+   "input": "a\\u000ab@c.com",
+   "expected": "a\n[EMAIL]",
+   "notes": "Decoded LF separator."
+  },
+  {
+   "id": "esc-json-fragment",
+   "kind": "text",
+   "input": "email: \"a\\u0040b.com\"",
+   "expected": "email: [EMAIL]",
+   "notes": "Escaped address inside a JSON-looking but non-JSON text; the surrounding quotes are swallowed (step 5)."
+  },
+  {
+   "id": "esc-json-fragment-key",
+   "kind": "text",
+   "input": "{\"email\":\"a\\u0040b.com\"",
+   "expected": "{[EMAIL]",
+   "notes": "Truncated JSON (not valid): decoded, then the single token {\"email\":\"a@b.com\" is replaced keeping only the leading { (quotes are swallowed)."
+  },
+  {
+   "id": "esc-control-accent",
+   "kind": "text",
+   "input": "caf\\u00e9 au lait",
+   "expected": "caf\u00e9 au lait",
+   "notes": "Control: escapes are decoded in all non-JSON text, not only around emails."
+  },
+  {
+   "id": "esc-surrogate-pair",
+   "kind": "text",
+   "input": "\\ud83d\\ude00 a@b.com",
+   "expected": "\ud83d\ude00 [EMAIL]",
+   "notes": "Surrogate pair decoded to one code point."
+  },
+  {
+   "id": "esc-malformed",
+   "kind": "text",
+   "input": "abc\\u00 def\\u00g1",
+   "expected": "abc\\u00 def\\u00g1",
+   "notes": "Malformed escapes are left alone."
+  },
+  {
+   "id": "esc-no-at-after-decode",
+   "kind": "text",
+   "input": "x\\u0041y",
+   "expected": "xAy",
+   "notes": "Decoded value without @ remains."
+  },
+  {
+   "id": "json-value",
+   "kind": "json",
+   "input": {
+    "email": "a@b.com",
+    "n": 1
+   },
+   "expected": {
+    "email": "[EMAIL]",
+    "n": 1
+   },
+   "notes": "String value redacted; number untouched."
+  },
+  {
+   "id": "json-key",
+   "kind": "json",
+   "input": {
+    "a@b.com": "x"
+   },
+   "expected": {
+    "[EMAIL]": "x"
+   },
+   "notes": "Object keys are redacted too."
+  },
+  {
+   "id": "json-key-and-value",
+   "kind": "json",
+   "input": {
+    "a@b.com": "c@d.com"
+   },
+   "expected": {
+    "[EMAIL]": "[EMAIL]"
+   },
+   "notes": "Both."
+  },
+  {
+   "id": "json-nested",
+   "kind": "json",
+   "input": {
+    "a": {
+     "b": [
+      {
+       "c@d.com": [
+        "x e@f.org y",
+        2,
+        true,
+        null
+       ]
+      }
+     ]
+    }
+   },
+   "expected": {
+    "a": {
+     "b": [
+      {
+       "[EMAIL]": [
+        "x [EMAIL] y",
+        2,
+        true,
+        null
+       ]
+      }
+     ]
+    }
+   },
+   "notes": "Recursion through objects and arrays; non-strings untouched."
+  },
+  {
+   "id": "json-message",
+   "kind": "json",
+   "input": {
+    "message": "Invalid address a@b.com, retry.",
+    "messages": [
+     "bad a@b.com",
+     "fine"
+    ]
+   },
+   "expected": {
+    "message": "Invalid address [EMAIL], retry.",
+    "messages": [
+     "bad [EMAIL]",
+     "fine"
+    ]
+   },
+   "notes": ""
+  },
+  {
+   "id": "json-key-prefixed",
+   "kind": "json",
+   "input": {
+    "user_a@b.com": 1
+   },
+   "expected": {
+    "[EMAIL]": 1
+   },
+   "notes": "Whole key is one token."
+  },
+  {
+   "id": "json-key-quoted-local",
+   "kind": "json",
+   "input": {
+    "\"john doe\"@x.com": 1
+   },
+   "expected": {
+    "[EMAIL]": 1
+   },
+   "notes": "Quoted local part in a key (value contains a space)."
+  },
+  {
+   "id": "json-value-quoted-local",
+   "kind": "json",
+   "input": {
+    "m": "To \"john doe\"@x.com now"
+   },
+   "expected": {
+    "m": "To [EMAIL] now"
+   },
+   "notes": ""
+  },
+  {
+   "id": "json-control",
+   "kind": "json",
+   "input": {
+    "status": "VALID",
+    "count": 3,
+    "ok": true,
+    "none": null,
+    "list": [
+     "a",
+     "b"
+    ]
+   },
+   "expected": {
+    "status": "VALID",
+    "count": 3,
+    "ok": true,
+    "none": null,
+    "list": [
+     "a",
+     "b"
+    ]
+   },
+   "notes": "No emails; unchanged."
+  },
+  {
+   "id": "json-empty",
+   "kind": "json",
+   "input": {},
+   "expected": {},
+   "notes": "Empty object."
+  },
+  {
+   "id": "json-over-redaction",
+   "kind": "json",
+   "input": {
+    "note": "price 5 @ 3"
+   },
+   "expected": {
+    "note": "price 5 [EMAIL] 3"
+   },
+   "notes": "Lone @ over-redacted inside JSON too."
+  },
+  {
+   "id": "json-nfd",
+   "kind": "json",
+   "input": {
+    "n": "cafe\u0301"
+   },
+   "expected": {
+    "n": "caf\u00e9"
+   },
+   "notes": "NFC applies to JSON strings too."
+  },
+  {
+   "id": "json-literal-backslash-u",
+   "kind": "json",
+   "input": {
+    "m": "user\\u0040example.com"
+   },
+   "expected": {
+    "m": "[EMAIL]"
+   },
+   "notes": "Step 1 applies to decoded JSON string values: the JSON text user\\\\u0040example.com parses to user, one backslash, u0040; that escape is decoded to @ and the token is redacted."
+  },
+  {
+   "id": "json-unicode-values",
+   "kind": "json",
+   "input": {
+    "e": "\u7528\u6237@\u4f8b\u5b50.\u5e7f\u544a",
+    "t": "\u0e1c\u0e39\u0e49\u0e43\u0e0a\u0e49@x.th"
+   },
+   "expected": {
+    "e": "[EMAIL]",
+    "t": "[EMAIL]"
+   },
+   "notes": ""
+  },
+  {
+   "id": "json-fullwidth-key",
+   "kind": "json",
+   "input": {
+    "x\uff20y.com": true
+   },
+   "expected": {
+    "[EMAIL]": true
+   },
+   "notes": ""
+  },
+  {
+   "id": "json-pct40",
+   "kind": "json",
+   "input": {
+    "url": "https://x/?e=a%40b.com&z=1"
+   },
+   "expected": {
+    "url": "[EMAIL]"
+   },
+   "notes": ""
+  },
+  {
+   "id": "json-ipv6",
+   "kind": "json",
+   "input": {
+    "a": "user@[IPv6:2001:db8::1]"
+   },
+   "expected": {
+    "a": "[EMAIL]]"
+   },
+   "notes": "Trailing ] kept."
+  },
+  {
+   "id": "json-punct",
+   "kind": "json",
+   "input": {
+    "a": "(a@b.com)."
+   },
+   "expected": {
+    "a": "([EMAIL])."
+   },
+   "notes": ""
+  },
+  {
+   "id": "path-dash-run",
+   "kind": "text",
+   "generate": {
+    "repeat": "-",
+    "times": 500000,
+    "suffix": "x"
+   },
+   "expected": {
+    "same_as_input": true
+   },
+   "notes": "No @ anywhere: unchanged, must run in linear time."
+  },
+  {
+   "id": "path-dot-run",
+   "kind": "text",
+   "generate": {
+    "repeat": ".",
+    "times": 500000,
+    "suffix": "x"
+   },
+   "expected": {
+    "same_as_input": true
+   },
+   "notes": "Long run of trailing-set characters without @."
+  },
+  {
+   "id": "path-quote-run",
+   "kind": "text",
+   "generate": {
+    "repeat": "\"",
+    "times": 500000
+   },
+   "expected": {
+    "same_as_input": true
+   },
+   "notes": "Long run of quotes without @."
+  },
+  {
+   "id": "path-quote-run-at",
+   "kind": "text",
+   "generate": {
+    "repeat": "\"",
+    "times": 500000,
+    "suffix": "@"
+   },
+   "expected": "[EMAIL]",
+   "notes": "One token; every quote in the span is swallowed (step 5), so the whole text becomes [EMAIL]. The token has other quotes before its final \"@ so there is no backward extension."
+  },
+  {
+   "id": "path-dot-run-after-email",
+   "kind": "text",
+   "generate": {
+    "prefix": "a@b",
+    "repeat": ".",
+    "times": 500000
+   },
+   "expected": {
+    "generate": {
+     "prefix": "[EMAIL]",
+     "repeat": ".",
+     "times": 500000
+    }
+   },
+   "notes": "Trailing dot run kept, address replaced; a regex with backtracking would be quadratic here."
+  },
+  {
+   "id": "path-dash-run-after-email",
+   "kind": "text",
+   "generate": {
+    "prefix": "a@b",
+    "repeat": "-",
+    "times": 500000,
+    "suffix": "x"
+   },
+   "expected": "[EMAIL]",
+   "notes": "Expected is a literal string: the whole 500,005-character token is replaced."
+  },
+  {
+   "id": "path-leading-dots-email",
+   "kind": "text",
+   "generate": {
+    "repeat": ".",
+    "times": 500000,
+    "suffix": "a@b"
+   },
+   "expected": "[EMAIL]",
+   "notes": "Leading dots are not in the leading set (only ( [ { < ' \"), so everything is swallowed."
+  },
+  {
+   "id": "path-leading-paren-run",
+   "kind": "text",
+   "generate": {
+    "repeat": "(",
+    "times": 500000,
+    "suffix": "a@b"
+   },
+   "expected": {
+    "generate": {
+     "repeat": "(",
+     "times": 500000,
+     "suffix": "[EMAIL]"
+    }
+   },
+   "notes": "Leading run of ( kept."
+  },
+  {
+   "id": "path-space-run-email",
+   "kind": "text",
+   "generate": {
+    "repeat": " ",
+    "times": 500000,
+    "suffix": "a@b"
+   },
+   "expected": {
+    "generate": {
+     "repeat": " ",
+     "times": 500000,
+     "suffix": "[EMAIL]"
+    }
+   },
+   "notes": "Separator run preserved."
+  },
+  {
+   "id": "path-many-email-tokens",
+   "kind": "text",
+   "generate": {
+    "repeat": "a@b ",
+    "times": 200000
+   },
+   "expected": {
+    "generate": {
+     "repeat": "[EMAIL] ",
+     "times": 200000
+    }
+   },
+   "notes": "Many tokens; linear."
+  },
+  {
+   "id": "path-many-quote-ats",
+   "kind": "text",
+   "generate": {
+    "repeat": "x\"@y ",
+    "times": 200000
+   },
+   "expected": {
+    "generate": {
+     "repeat": "[EMAIL] ",
+     "times": 200000
+    }
+   },
+   "notes": "Every token has \"@ with no opening quote and no token starts with \"; each backward scan is bounded by 16 tokens."
+  },
+  {
+   "id": "path-many-opening-quotes",
+   "kind": "text",
+   "generate": {
+    "repeat": "\"a ",
+    "times": 100000,
+    "suffix": "b\"@x.com"
+   },
+   "expected": {
+    "generate": {
+     "repeat": "\"a ",
+     "times": 99999,
+     "suffix": "[EMAIL]"
+    }
+   },
+   "notes": "Nearest opening-quote token (the last \"a) wins; earlier ones untouched."
+  },
+  {
+   "id": "path-escape-run",
+   "kind": "text",
+   "generate": {
+    "repeat": "\\u0041",
+    "times": 100000
+   },
+   "expected": {
+    "generate": {
+     "repeat": "A",
+     "times": 100000
+    }
+   },
+   "notes": "Escape decoding is linear."
+  },
+  {
+   "id": "path-escape-at-run",
+   "kind": "text",
+   "generate": {
+    "prefix": "a",
+    "repeat": "\\u0040",
+    "times": 100000,
+    "suffix": "b"
+   },
+   "expected": "[EMAIL]",
+   "notes": "Decoded to a@@@...b: one email token."
+  },
+  {
+   "id": "quote-simple-token",
+   "kind": "text",
+   "input": "\"john\"@x.com",
+   "expected": "[EMAIL]",
+   "notes": "Step 5: every quote in the span is swallowed. The first quote is followed by @ so this is a quoted local part; no preceding token, so the span is the token itself."
+  },
+  {
+   "id": "quote-simple-trailing-dot",
+   "kind": "text",
+   "input": "\"john\"@x.com.",
+   "expected": "[EMAIL].",
+   "notes": "Trailing dot stays outside; both quotes are swallowed."
+  },
+  {
+   "id": "quote-simple-parens",
+   "kind": "text",
+   "input": "(\"john\"@x.com)",
+   "expected": "([EMAIL])",
+   "notes": "Parens stay outside; the quotes are swallowed."
+  },
+  {
+   "id": "quote-simple-angle-comma",
+   "kind": "text",
+   "input": "<\"john\"@x.com>,",
+   "expected": "<[EMAIL]>,",
+   "notes": ""
+  },
+  {
+   "id": "quote-stray-in-middle",
+   "kind": "text",
+   "input": "a\"b\"@x.com",
+   "expected": "[EMAIL]",
+   "notes": "The first quote is not followed by @, so no backward extension; the whole token is replaced anyway."
+  },
+  {
+   "id": "quote-nested-open-two-words",
+   "kind": "text",
+   "input": "say \"a b\"@x.com.",
+   "expected": "say [EMAIL].",
+   "notes": "Span covers the opening token, a separator and the email token; the trailing dot stays."
+  },
+  {
+   "id": "quote-lone-at-token",
+   "kind": "text",
+   "input": "\"@",
+   "expected": "[EMAIL]",
+   "notes": "Token that is only a quote and @: quoted local part with nothing before it."
+  },
+  {
+   "id": "sep-fs-not-separator",
+   "kind": "text",
+   "input": "a@b.com\u001cfoo",
+   "expected": "[EMAIL]",
+   "notes": "U+001C is NOT a separator: it glues foo into the email token."
+  },
+  {
+   "id": "sep-fs-before-email",
+   "kind": "text",
+   "input": "foo\u001ca@b.com bar",
+   "expected": "[EMAIL] bar",
+   "notes": "U+001C glues the preceding word into the email token."
+  },
+  {
+   "id": "sep-zwsp-not-separator",
+   "kind": "text",
+   "input": "a@b.com\u200bfoo",
+   "expected": "[EMAIL]",
+   "notes": "U+200B is NOT a separator."
+  },
+  {
+   "id": "sep-zwsp-before-email",
+   "kind": "text",
+   "input": "foo\u200ba@b.com bar",
+   "expected": "[EMAIL] bar",
+   "notes": ""
+  },
+  {
+   "id": "sep-bom-not-separator",
+   "kind": "text",
+   "input": "a@b.com\ufefffoo",
+   "expected": "[EMAIL]",
+   "notes": "U+FEFF is NOT a separator."
+  },
+  {
+   "id": "sep-bom-before-email",
+   "kind": "text",
+   "input": "foo\ufeffa@b.com bar",
+   "expected": "[EMAIL] bar",
+   "notes": ""
+  },
+  {
+   "id": "sep-figure-space-is-separator",
+   "kind": "text",
+   "input": "a@b.com\u2007foo",
+   "expected": "[EMAIL]\u2007foo",
+   "notes": "U+2007 (inside U+2000-U+200A) IS a separator and is preserved."
+  },
+  {
+   "id": "sep-narrow-nbsp-is-separator",
+   "kind": "text",
+   "input": "a@b.com\u202ffoo",
+   "expected": "[EMAIL]\u202ffoo",
+   "notes": "U+202F IS a separator."
+  },
+  {
+   "id": "sep-nel-is-separator",
+   "kind": "text",
+   "input": "a@b.com\u0085foo",
+   "expected": "[EMAIL]\u0085foo",
+   "notes": "U+0085 IS a separator."
+  },
+  {
+   "id": "sep-ogham-medium-math",
+   "kind": "text",
+   "input": "a@b.com\u1680c@d.org\u205fe@f.net",
+   "expected": "[EMAIL]\u1680[EMAIL]\u205f[EMAIL]",
+   "notes": "U+1680 and U+205F are separators."
+  },
+  {
+   "id": "sep-upper-bound-200a-vs-200b",
+   "kind": "text",
+   "input": "a@b.com\u200afoo\u200bbar",
+   "expected": "[EMAIL]\u200afoo\u200bbar",
+   "notes": "U+200A is the last separator of the U+2000 range; foo and bar are plain tokens (but U+200B glues foo\u200bbar into one token, which has no @)."
+  },
+  {
+   "id": "lookback-16th-found",
+   "kind": "text",
+   "input": "\"a w w w w w w w w w w w w w w w b\"@x.com",
+   "expected": "[EMAIL]",
+   "notes": "The opening-quote token is the 16th token before the email token: found, whole span replaced."
+  },
+  {
+   "id": "lookback-17th-not-found",
+   "kind": "text",
+   "input": "\"a w w w w w w w w w w w w w w w w b\"@x.com",
+   "expected": "\"a w w w w w w w w w w w w w w w w [EMAIL]",
+   "notes": "The opening-quote token is the 17th token before the email token: not found; only the email token is replaced."
+  },
+  {
+   "id": "lookback-nearest-within-bound",
+   "kind": "text",
+   "input": "\"a \"b w w w w w w w w w w w w w w c\"@x.com",
+   "expected": "\"a [EMAIL]",
+   "notes": "Nearest opening-quote token (the 16th) wins over the farther one."
+  },
+  {
+   "id": "lookback-16th-with-multi-separators",
+   "kind": "text",
+   "input": "\"a  \t w  \t w  \t w  \t w  \t w  \t w  \t w  \t w  \t w  \t w  \t w  \t w  \t w  \t w  \t w\u00a0b\"@x.com",
+   "expected": "[EMAIL]",
+   "notes": "Separator runs do not count as tokens."
+  },
+  {
+   "id": "esc-single-pass",
+   "kind": "text",
+   "input": "\\u005Cu0040",
+   "expected": "\\u0040",
+   "notes": "Single pass: \\u005C decodes to a backslash once; the resulting backslash-u0040 text is NOT decoded again and contains no @, so it is unchanged.",
+   "expected_literal_escape": true
+  },
+  {
+   "id": "esc-single-pass-with-email",
+   "kind": "text",
+   "input": "\\u005Cu0040 a@b.com",
+   "expected": "\\u0040 [EMAIL]",
+   "notes": "Same single-pass decoding next to a real address.",
+   "expected_literal_escape": true
+  },
+  {
+   "id": "esc-single-pass-uppercase-hex",
+   "kind": "text",
+   "input": "\\u005cu0040x",
+   "expected": "\\u0040x",
+   "notes": "Lower-case hex digits in the first escape.",
+   "expected_literal_escape": true
+  },
+  {
+   "id": "esc-double-backslash-before-u",
+   "kind": "text",
+   "input": "user\\\\u0040example.com",
+   "expected": "[EMAIL]",
+   "notes": "Two literal backslashes then u0040: the escape starting at the second backslash decodes to @ (leaving one backslash); the token is redacted."
+  },
+  {
+   "id": "esc-lone-high-surrogate",
+   "kind": "text",
+   "input": "\\ud83d x@b.com",
+   "expected": "\\ud83d [EMAIL]",
+   "notes": "A lone high-surrogate escape is left as literal text."
+  },
+  {
+   "id": "esc-lone-low-surrogate",
+   "kind": "text",
+   "input": "\\ude00 x@b.com",
+   "expected": "\\ude00 [EMAIL]",
+   "notes": "A lone low-surrogate escape is left as literal text."
+  },
+  {
+   "id": "esc-high-surrogate-then-letter",
+   "kind": "text",
+   "input": "\\ud83dA x@b.com",
+   "expected": "\\ud83dA [EMAIL]",
+   "notes": "High-surrogate escape followed by a non-escape is left literal."
+  },
+  {
+   "id": "esc-reversed-surrogate-pair",
+   "kind": "text",
+   "input": "\\ude00\\ud83d x@b.com",
+   "expected": "\\ude00\\ud83d [EMAIL]",
+   "notes": "Low then high is not a pair; both stay literal."
+  },
+  {
+   "id": "esc-surrogate-pair-upper",
+   "kind": "text",
+   "input": "\\uD83D\\uDE00 x@b.com",
+   "expected": "\ud83d\ude00 [EMAIL]",
+   "notes": "Upper-case hex digits in a surrogate pair."
+  },
+  {
+   "id": "esc-fe6b",
+   "kind": "text",
+   "input": "user\\uFE6Bexample.com",
+   "expected": "[EMAIL]",
+   "notes": "Escaped small commercial at."
+  },
+  {
+   "id": "esc-fe6b-lower",
+   "kind": "text",
+   "input": "user\\ufe6bexample.com",
+   "expected": "[EMAIL]",
+   "notes": ""
+  },
+  {
+   "id": "esc-pct-escape",
+   "kind": "text",
+   "input": "user\\u0025\\u0034\\u0030example.com",
+   "expected": "[EMAIL]",
+   "notes": "Escapes producing %40 are decoded first, then the token is an email token."
+  },
+  {
+   "id": "json-literal-backslash-u-two-backslashes",
+   "kind": "json",
+   "input": {
+    "m": "user\\\\u0040example.com"
+   },
+   "expected": {
+    "m": "[EMAIL]"
+   },
+   "notes": "The decoded value has two backslashes then u0040; the second backslash starts an escape that decodes to @."
+  },
+  {
+   "id": "json-key-literal-backslash-u",
+   "kind": "json",
+   "input": {
+    "user\\u0040example.com": 1
+   },
+   "expected": {
+    "[EMAIL]": 1
+   },
+   "notes": "Step 1 also decodes escapes in object keys."
+  },
+  {
+   "id": "json-key-literal-backslash-u-fullwidth",
+   "kind": "json",
+   "input": {
+    "user\\uFF20example.com": 1,
+    "n": 2
+   },
+   "expected": {
+    "[EMAIL]": 1,
+    "n": 2
+   },
+   "notes": ""
+  },
+  {
+   "id": "json-single-pass-value",
+   "kind": "json",
+   "input": {
+    "m": "\\u005Cu0040"
+   },
+   "expected": {
+    "m": "\\u0040"
+   },
+   "notes": "Single pass in JSON strings: decodes once to backslash-u0040, which contains no @.",
+   "expected_literal_escape": true
+  },
+  {
+   "id": "json-single-pass-key",
+   "kind": "json",
+   "input": {
+    "\\u005Cu0040": 1
+   },
+   "expected": {
+    "\\u0040": 1
+   },
+   "notes": "Single pass in keys.",
+   "expected_literal_escape": true
+  },
+  {
+   "id": "json-lone-surrogate-value",
+   "kind": "json",
+   "input": {
+    "m": "\\ud83d x@b.com"
+   },
+   "expected": {
+    "m": "\\ud83d [EMAIL]"
+   },
+   "notes": "Lone surrogate escape stays literal inside a JSON string value."
+  },
+  {
+   "id": "json-surrogate-pair-value",
+   "kind": "json",
+   "input": {
+    "m": "\\ud83d\\ude00 x@b.com"
+   },
+   "expected": {
+    "m": "\ud83d\ude00 [EMAIL]"
+   },
+   "notes": "Pair decoded to one code point."
+  },
+  {
+   "id": "json-key-collision-later-wins",
+   "kind": "json",
+   "input": {
+    "a@b.com": 1,
+    "c@d.com": 2
+   },
+   "expected": {
+    "[EMAIL]": 2
+   },
+   "notes": "Two keys redact to [EMAIL]; the later key in document order wins."
+  },
+  {
+   "id": "json-key-collision-three-keys",
+   "kind": "json",
+   "input": {
+    "a@b.com": 1,
+    "keep": 0,
+    "c@d.com": 2,
+    "e@f.com": 3
+   },
+   "expected": {
+    "[EMAIL]": 3,
+    "keep": 0
+   },
+   "notes": "Later wins among all colliding keys."
+  },
+  {
+   "id": "json-key-collision-with-literal-placeholder",
+   "kind": "json",
+   "input": {
+    "[EMAIL]": 1,
+    "a@b.com": 2
+   },
+   "expected": {
+    "[EMAIL]": 2
+   },
+   "notes": "A literal [EMAIL] key collides with a redacted key; the later one wins."
+  },
+  {
+   "id": "json-key-collision-literal-placeholder-last",
+   "kind": "json",
+   "input": {
+    "a@b.com": 2,
+    "[EMAIL]": 1
+   },
+   "expected": {
+    "[EMAIL]": 1
+   },
+   "notes": "The literal key comes later and wins."
+  },
+  {
+   "id": "json-key-collision-escaped-and-plain",
+   "kind": "json",
+   "input": {
+    "a@b.com": 1,
+    "a\\u0040b.com": 2
+   },
+   "expected": {
+    "[EMAIL]": 2
+   },
+   "notes": "Escaped and plain forms collide after redaction."
+  },
+  {
+   "id": "json-quote-swallowed",
+   "kind": "json",
+   "input": {
+    "m": "(\"john\"@x.com)"
+   },
+   "expected": {
+    "m": "([EMAIL])"
+   },
+   "notes": "Step 5 inside JSON strings."
+  },
+  {
+   "id": "json-lookback-16th",
+   "kind": "json",
+   "input": {
+    "m": "\"a w w w w w w w w w w w w w w w b\"@x.com"
+   },
+   "expected": {
+    "m": "[EMAIL]"
+   },
+   "notes": ""
+  },
+  {
+   "id": "json-lookback-17th",
+   "kind": "json",
+   "input": {
+    "m": "\"a w w w w w w w w w w w w w w w w b\"@x.com"
+   },
+   "expected": {
+    "m": "\"a w w w w w w w w w w w w w w w w [EMAIL]"
+   },
+   "notes": ""
+  },
+  {
+   "id": "json-separator-u2007",
+   "kind": "json",
+   "input": {
+    "m": "a@b.com\u2007foo"
+   },
+   "expected": {
+    "m": "[EMAIL]\u2007foo"
+   },
+   "notes": ""
+  },
+  {
+   "id": "json-separator-u001c-glue",
+   "kind": "json",
+   "input": {
+    "m": "a@b.com\u001cfoo"
+   },
+   "expected": {
+    "m": "[EMAIL]"
+   },
+   "notes": ""
+  },
+  {
+   "id": "path-at-run",
+   "kind": "text",
+   "generate": {
+    "repeat": "@",
+    "times": 500000
+   },
+   "expected": "[EMAIL]",
+   "notes": "One 500,000-character token made only of @."
+  },
+  {
+   "id": "path-pct4-run",
+   "kind": "text",
+   "generate": {
+    "repeat": "%4",
+    "times": 500000
+   },
+   "expected": {
+    "same_as_input": true
+   },
+   "notes": "No %40 anywhere (every %4 is followed by %): unchanged. Guards against quadratic %40 scanning."
+  },
+  {
+   "id": "path-pct4-run-then-0",
+   "kind": "text",
+   "generate": {
+    "repeat": "%4",
+    "times": 500000,
+    "suffix": "0"
+   },
+   "expected": "[EMAIL]",
+   "notes": "The very last characters form %40: one email token."
+  },
+  {
+   "id": "path-quote-at-chain",
+   "kind": "text",
+   "generate": {
+    "repeat": "\"@ ",
+    "times": 100000
+   },
+   "expected": "[EMAIL] ",
+   "notes": "Every token is quote-at and every previous token starts with a quote, so each token's span reaches back one token: the overlapping spans merge into one [EMAIL] (the trailing separator stays). Must stay linear."
+  },
+  {
+   "id": "path-quote-space-run-then-quoted-email",
+   "kind": "text",
+   "generate": {
+    "repeat": "\" ",
+    "times": 100000,
+    "suffix": "x\"@y.com"
+   },
+   "expected": {
+    "generate": {
+     "repeat": "\" ",
+     "times": 99999,
+     "suffix": "[EMAIL]"
+    }
+   },
+   "notes": "Nearest opening-quote token is the one right before the email token; the other 99999 quote tokens are untouched."
+  },
+  {
+   "id": "secret-overlap-merge-tail",
+   "kind": "text",
+   "secrets": [
+    "abcd1234",
+    "1234wxyz"
+   ],
+   "input": "xx abcd1234wxyz yy",
+   "expected": "xx [REDACTED] yy",
+   "notes": "The spans of abcd1234 (0-8) and 1234wxyz (4-12) overlap, so they merge into ONE [REDACTED]; no tail (wxyz) or head leaks and the output does not depend on which secret is tried first."
+  },
+  {
+   "id": "secret-overlap-partial",
+   "kind": "text",
+   "secrets": [
+    "abcd",
+    "bcdefgh"
+   ],
+   "input": "abcdefgh",
+   "expected": "[REDACTED]",
+   "notes": "abcd (0-4) and bcdefgh (1-8) overlap by three characters; the merged span 0-8 is one [REDACTED]. Longest-first sequential replacement would leave a leaked tail or two placeholders."
+  },
+  {
+   "id": "secret-overlap-contained",
+   "kind": "text",
+   "secrets": [
+    "abcdefgh",
+    "cdef"
+   ],
+   "input": "id abcdefgh end",
+   "expected": "id [REDACTED] end",
+   "notes": "A span fully inside another span merges into it (one placeholder)."
+  },
+  {
+   "id": "secret-adjacent-not-merged",
+   "kind": "text",
+   "secrets": [
+    "abcd",
+    "efgh"
+   ],
+   "input": "abcdefgh",
+   "expected": "[REDACTED][REDACTED]",
+   "notes": "Spans that merely touch (end of one == start of the next, zero shared characters) are NOT merged and give two placeholders; only an overlap of at least one character merges."
+  },
+  {
+   "id": "secret-fold-sharp-s-upper-text",
+   "kind": "text",
+   "secrets": [
+    "stra\u00dfe"
+   ],
+   "input": "id STRA\u00dfE end",
+   "expected": "id [REDACTED] end",
+   "notes": "Simple per-code-point lowercase. \u00df lowercases to itself (its only uppercase, SS, is not a lowercase mapping), so the secret matches text that uppercases the other letters and keeps \u00df."
+  },
+  {
+   "id": "secret-fold-capital-sharp-s",
+   "kind": "text",
+   "secrets": [
+    "stra\u00dfe"
+   ],
+   "input": "id STRA\u1e9eE end",
+   "expected": "id [REDACTED] end",
+   "notes": "U+1E9E (capital sharp s) lowercases 1:1 to \u00df, so it matches a secret written with \u00df."
+  },
+  {
+   "id": "secret-fold-sharp-s-not-ss",
+   "kind": "text",
+   "secrets": [
+    "stra\u00dfe"
+   ],
+   "input": "STRASSE strasse Strasse",
+   "expected": "STRASSE strasse Strasse",
+   "notes": "No full case folding: ss/SS is not equal to \u00df, so nothing is redacted. Pins the rule against SDKs that would fold \u00df to ss."
+  },
+  {
+   "id": "secret-fold-dotted-capital-i-self",
+   "kind": "text",
+   "secrets": [
+    "\u0130stanbul"
+   ],
+   "input": "to \u0130STANBUL now",
+   "expected": "to [REDACTED] now",
+   "notes": "U+0130 lowercases to two code points (i + U+0307) in the full mapping, so it is left unchanged on both sides; the secret and the text match because both keep U+0130 and fold the rest."
+  },
+  {
+   "id": "secret-fold-dotted-capital-i-not-plain-i",
+   "kind": "text",
+   "secrets": [
+    "\u0130stanbul"
+   ],
+   "input": "istanbul ISTANBUL Istanbul",
+   "expected": "istanbul ISTANBUL Istanbul",
+   "notes": "Because U+0130 is unchanged (not folded to i), a plain i or I never matches it. Java's simple Character.toLowerCase maps U+0130 to i; the rule here is the 1:1 full mapping, so Java must leave it alone like Python."
+  },
+  {
+   "id": "secret-fold-sigma-capital-matches-sigma",
+   "kind": "text",
+   "secrets": [
+    "\u039f\u0394\u039f\u03a3"
+   ],
+   "input": "a \u03bf\u03b4\u03bf\u03c3 b \u039f\u0394\u039f\u03a3 c",
+   "expected": "a [REDACTED] b [REDACTED] c",
+   "notes": "Capital sigma lowercases to sigma per code point, regardless of position, so a secret ending in capital sigma matches lowercase sigma and capital sigma."
+  },
+  {
+   "id": "secret-fold-final-sigma-stays-final",
+   "kind": "text",
+   "secrets": [
+    "\u03bf\u03b4\u03bf\u03c2"
+   ],
+   "input": "\u039f\u0394\u039f\u03c2 \u03bf\u03b4\u03bf\u03c2 \u039f\u0394\u039f\u03a3 \u03bf\u03b4\u03bf\u03c3",
+   "expected": "[REDACTED] [REDACTED] \u039f\u0394\u039f\u03a3 \u03bf\u03b4\u03bf\u03c3",
+   "notes": "Final sigma stays itself and is not equal to sigma; capital sigma at the end of a word is NOT turned into final sigma (that is context-sensitive whole-string lowercasing, which the rule does not use), so the last two words stay."
+  },
+  {
+   "id": "literal-redacted-placeholder-protected",
+   "kind": "text",
+   "secrets": [
+    "DACT"
+   ],
+   "input": "see [REDACTED] and [EMAIL] here",
+   "expected": "see [REDACTED] and [EMAIL] here",
+   "notes": "A literal [REDACTED] already in server text is protected exactly like an inserted one, so secret DACT (case-insensitive) is not matched inside it."
+  },
+  {
+   "id": "literal-email-placeholder-protected",
+   "kind": "text",
+   "secrets": [
+    "mail"
+   ],
+   "input": "see [EMAIL] here",
+   "expected": "see [EMAIL] here",
+   "notes": "Same for a literal [EMAIL]; secret mail (case-insensitive) is not matched inside it."
+  },
+  {
+   "id": "inserted-email-placeholder-protected",
+   "kind": "text",
+   "secrets": [
+    "MAIL"
+   ],
+   "input": "a@b.com MAIL",
+   "expected": "[EMAIL] [REDACTED]",
+   "notes": "An inserted [EMAIL] is protected too; only the real MAIL word is redacted."
+  },
+  {
+   "id": "secret-plus-and-space-forms",
+   "kind": "text",
+   "secrets": [
+    "sig+a1b2",
+    "sig a1b2"
+   ],
+   "input": "x sig+a1b2 y sig a1b2 z",
+   "expected": "x [REDACTED] y [REDACTED] z",
+   "notes": "A link query value containing + is matched as + (unquote) and as a space (unquote_plus). The link handling hands both forms to the redactor; this case lists both. Deriving them from a URL is pinned in each SDK's link tests."
+  },
+  {
+   "id": "secret-plus-percent-2b-forms",
+   "kind": "text",
+   "secrets": [
+    "sig%2Ba1b2",
+    "sig+a1b2",
+    "sig a1b2"
+   ],
+   "input": "p=sig%2Ba1b2 q=sig%2ba1b2 r=sig+a1b2",
+   "expected": "p=[REDACTED] q=[REDACTED] r=[REDACTED]",
+   "notes": "The value as sent (%2B), its percent-decoded form (+) and the plus-decoded form (space) are all listed; hex digits match in either case."
+  },
+  {
+   "id": "secret-api-key-encoded-form",
+   "kind": "text",
+   "secrets": [
+    "k/e+y=1&z"
+   ],
+   "input": "echo k%2Fe%2By%3D1%26z and k%2fe%2by%3d1%26z",
+   "expected": "echo [REDACTED] and [REDACTED]",
+   "notes": "Percent-encoded API key (encodeURIComponent: only A-Z a-z 0-9 - _ . ! ~ * ' ( ) stay unescaped), either hex case. The SDK generates the encoded form from the key; the case lists the key once."
+  },
+  {
+   "id": "secret-api-key-unreserved-marks",
+   "kind": "text",
+   "secrets": [
+    "k!ey*(1)'"
+   ],
+   "input": "echo k!ey*(1)' end",
+   "expected": "echo [REDACTED] end",
+   "notes": "encodeURIComponent leaves ! * ' ( ) unescaped, so the encoded form of this key equals the key itself (one form)."
+  },
+  {
+   "id": "secret-api-key-python-quote-form-dropped",
+   "kind": "text",
+   "secrets": [
+    "k!ey*(1)'"
+   ],
+   "input": "echo k%21ey%2A%281%29%27 end",
+   "expected": "echo k%21ey%2A%281%29%27 end",
+   "notes": "Python's quote(key, safe='') form escapes ! * ' ( ) and is NOT a match form: the rule is encodeURIComponent's form only. An echo in that form is left unchanged in all three SDKs (it is the documented dropped form)."
+  },
+  {
+   "id": "secret-raw-form-only",
+   "kind": "text",
+   "secrets": [
+    "eabXY"
+   ],
+   "input": "saw \\u0065abXY here",
+   "expected": "saw [REDACTED] here",
+   "notes": "Raw form: the text decodes once (step 1) to 'saw eabXY here', which only the raw secret matches (its decoded and JSON-escaped forms are the same string here, so this pins that the raw secret is matched against the decoded text)."
+  },
+  {
+   "id": "secret-escaped-solidus-known-gap",
+   "kind": "text",
+   "secrets": [
+    "a/bcd"
+   ],
+   "input": "x a\\/bcd y",
+   "expected": "x a\\/bcd y",
+   "notes": "Known, accepted gap, pinned on purpose: the JSON-escaped form does not add \\/ (the API's Jackson never emits it), so a secret echoed as a\\/bcd is NOT redacted. The same gap covers a truncated link-host error body (over 64 KiB) from a host that escapes slashes. Closing it would need a rule change and a corpus update."
+  },
+  {
+   "id": "json-keys-collide-later-wins",
+   "kind": "json",
+   "input": {
+    "a@b.com": "one",
+    "c@d.com": "two",
+    "k": "v"
+   },
+   "expected": {
+    "[EMAIL]": "two",
+    "k": "v"
+   },
+   "notes": "Two keys that redact to the same text: the later value wins. The surviving key keeps the FIRST key's position (insertion order); the structural compare cannot see order, so each SDK pins the position in its own test."
+  },
+  {
+   "id": "secret-lookalike-email-lower-mail",
+   "kind": "text",
+   "secrets": [
+    "mail"
+   ],
+   "input": "a [email] b",
+   "expected": "a [e[REDACTED]] b",
+   "notes": "Placeholders are matched exactly: lower-case [email] is not the protected [EMAIL], so secret mail inside it is redacted."
+  },
+  {
+   "id": "secret-lookalike-email-upper-secret",
+   "kind": "text",
+   "secrets": [
+    "MAIL"
+   ],
+   "input": "a [email] b",
+   "expected": "a [e[REDACTED]] b",
+   "notes": "Placeholders are matched exactly: secret folding is case-insensitive; [email] is not protected, so MAIL matches mail inside it."
+  },
+  {
+   "id": "secret-lookalike-email-emai",
+   "kind": "text",
+   "secrets": [
+    "emai"
+   ],
+   "input": "a [email] b",
+   "expected": "a [[REDACTED]l] b",
+   "notes": "Placeholders are matched exactly: lower-case [email] is not protected; secret emai is redacted inside it."
+  },
+  {
+   "id": "secret-lookalike-redacted-mixed",
+   "kind": "text",
+   "secrets": [
+    "redacted"
+   ],
+   "input": "a [Redacted] b",
+   "expected": "a [[REDACTED]] b",
+   "notes": "Placeholders are matched exactly: mixed-case [Redacted] is not the protected [REDACTED]; the whole word matches the secret."
+  },
+  {
+   "id": "secret-lookalike-redacted-edact",
+   "kind": "text",
+   "secrets": [
+    "edact"
+   ],
+   "input": "a [Redacted] b",
+   "expected": "a [R[REDACTED]ed] b",
+   "notes": "Placeholders are matched exactly: mixed-case [Redacted] is not protected; secret edact is redacted inside it."
+  },
+  {
+   "id": "secret-exact-email-protected-mail",
+   "kind": "text",
+   "secrets": [
+    "mail"
+   ],
+   "input": "a [EMAIL] b",
+   "expected": "a [EMAIL] b",
+   "notes": "Placeholders are matched exactly: an exact [EMAIL] is protected, so secret mail inside it is not replaced."
+  },
+  {
+   "id": "secret-exact-email-protected-emai",
+   "kind": "text",
+   "secrets": [
+    "emai"
+   ],
+   "input": "a [EMAIL] b",
+   "expected": "a [EMAIL] b",
+   "notes": "Placeholders are matched exactly: an exact [EMAIL] is protected, so secret emai inside it is not replaced."
+  },
+  {
+   "id": "secret-exact-redacted-protected-redacted",
+   "kind": "text",
+   "secrets": [
+    "redacted"
+   ],
+   "input": "a [REDACTED] b",
+   "expected": "a [REDACTED] b",
+   "notes": "Placeholders are matched exactly: an exact [REDACTED] is protected even when the secret is redacted."
+  },
+  {
+   "id": "secret-exact-redacted-protected-edact",
+   "kind": "text",
+   "secrets": [
+    "edact"
+   ],
+   "input": "a [REDACTED] b",
+   "expected": "a [REDACTED] b",
+   "notes": "Placeholders are matched exactly: an exact [REDACTED] is protected even when the secret is edact."
+  },
+  {
+   "id": "secret-protected-and-lookalike-together",
+   "kind": "text",
+   "secrets": [
+    "redacted"
+   ],
+   "input": "redacted [Redacted]",
+   "expected": "[REDACTED] [[REDACTED]]",
+   "notes": "Placeholders are matched exactly: the bare word is redacted and the mixed-case lookalike is redacted whole; neither is protected."
+  },
+  {
+   "id": "secret-lone-high-surrogate-escaped-upper",
+   "kind": "text",
+   "secrets": [
+    "ea_corpus_dummy_key",
+    "tok\ud800en-secret"
+   ],
+   "input": "x tok\\uD800en-secret y",
+   "expected": "x [REDACTED] y",
+   "notes": "Secret holds a real lone high surrogate; the lone surrogate escape stays literal after decoding (step 1) and is matched in its escaped form, upper-case hex. The first secret is a dummy ASCII API key: the API key must be visible ASCII (0x21-0x7E), so a real API key can never hold a lone surrogate; lone surrogates only reach the redactor as callback header values (the extra secrets)."
+  },
+  {
+   "id": "secret-lone-high-surrogate-escaped-lower",
+   "kind": "text",
+   "secrets": [
+    "ea_corpus_dummy_key",
+    "tok\ud800en-secret"
+   ],
+   "input": "x tok\\ud800en-secret y",
+   "expected": "x [REDACTED] y",
+   "notes": "Same as the upper-case variant with lower-case hex digits in the echoed escape. The first secret is a dummy ASCII API key: the API key must be visible ASCII (0x21-0x7E), so a real API key can never hold a lone surrogate; lone surrogates only reach the redactor as callback header values (the extra secrets)."
+  },
+  {
+   "id": "secret-lone-low-surrogate-escaped",
+   "kind": "text",
+   "secrets": [
+    "ea_corpus_dummy_key",
+    "tok\udc00en-secret"
+   ],
+   "input": "x tok\\uDC00en-secret y",
+   "expected": "x [REDACTED] y",
+   "notes": "Secret holds a real lone low surrogate; its escaped echo is redacted. The first secret is a dummy ASCII API key: the API key must be visible ASCII (0x21-0x7E), so a real API key can never hold a lone surrogate; lone surrogates only reach the redactor as callback header values (the extra secrets)."
+  },
+  {
+   "id": "secret-fold-dotted-capital-i-alignment",
+   "kind": "text",
+   "secrets": [
+    "abcd-secret"
+   ],
+   "input": "\u0130\u0130\u0130 abcd-secret tail",
+   "expected": "\u0130\u0130\u0130 [REDACTED] tail",
+   "notes": "U+0130 changes length under full lower-casing; per-code-point simple folding keeps match offsets aligned so the span after three of them is exact."
+  },
+  {
+   "id": "secret-overlap-merge-tail-reversed-order",
+   "kind": "text",
+   "secrets": [
+    "1234wxyz",
+    "abcd1234"
+   ],
+   "input": "xx abcd1234wxyz yy",
+   "expected": "xx [REDACTED] yy",
+   "notes": "Order independence: the same overlapping secrets as secret-overlap-merge-tail given in reversed order give the identical output."
+  },
+  {
+   "id": "secret-json-escaped-echo-plain-text",
+   "kind": "text",
+   "secrets": [
+    "ab\"cd\\ef\u0001gh-secret"
+   ],
+   "input": "ab\\\"cd\\\\ef\\u0001gh-secret",
+   "expected": "[REDACTED]",
+   "notes": "A secret with a quote, backslash and control character, echoed JSON-escaped inside plain text, is redacted."
+  },
+  {
+   "id": "plain-adjacent-space-separated",
+   "kind": "text",
+   "input": "a@b.com c@d.com",
+   "expected": "[EMAIL] [EMAIL]",
+   "notes": "Email token rule step 5: two addresses split by a space are two tokens."
+  },
+  {
+   "id": "plain-adjacent-comma-joined",
+   "kind": "text",
+   "input": "a@b.com,c@d.com",
+   "expected": "[EMAIL]",
+   "notes": "Email token rule step 5: addresses joined by a comma form one token and one [EMAIL]."
+  }
+ ]
+}
