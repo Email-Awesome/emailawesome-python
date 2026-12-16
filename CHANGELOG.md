@@ -32,7 +32,8 @@ All notable changes to this project are documented here.
 - Redaction of error text: overlapping matches of secrets (and their encoded forms) merge into a single
   `[REDACTED]`, so no tail of a secret can leak; the API key is matched as written and in its
   `encodeURIComponent` form only. Error bodies nested deeper than 1,000 levels are treated as plain text
-  (and still redacted). When a download-link error body is cut at 64 KiB (including a compressed body, in
+  (and still redacted); on Python 3.11 the cutoff is slightly lower (about 990 levels) because of the
+  interpreter's recursion limit. When a download-link error body is cut at 64 KiB (including a compressed body, in
   any encoding, that inflates past 64 KiB), its final partial token is dropped (a body with no
   separator is kept as is; a secret form that contains a separator can still leave a prefix).
   Case folding is 1:1 so redaction offsets stay aligned, and literal placeholders in the text are protected. When two JSON keys redact to the same text, the later

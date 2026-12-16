@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import gzip
 import json
+import sys
 import zlib
 from typing import Any
 from urllib.parse import quote
@@ -536,6 +537,10 @@ def test_d19_body_nested_1001_levels_is_plain_text_and_redacted() -> None:
     assert "[EMAIL]" in err.body or "[REDACTED]" in err.body  # type: ignore[attr-defined]
 
 
+@pytest.mark.skipif(
+    sys.version_info < (3, 12),
+    reason="Python 3.11's JSON parser stops at the recursion limit, slightly below 1,000 levels",
+)
 def test_d19_body_nested_exactly_1000_levels_still_parses_as_json() -> None:
     raw = _deep_list_body(1000, "x " + KEY)
     err = fail(
