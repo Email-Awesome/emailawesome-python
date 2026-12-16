@@ -31,7 +31,7 @@ jobs:
         run: |
           pip install --require-hashes --only-binary :all: \
             -r .github/release-tools/dev-requirements.txt -r .github/release-tools/requirements.txt
-          pip install --no-deps --no-build-isolation -e .
+          pip install --no-deps --no-build-isolation .
       - name: Smoke tests
         run: pytest -q -m smoke
         env:
