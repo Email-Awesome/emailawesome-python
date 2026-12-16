@@ -1,5 +1,5 @@
 # The dev extras of pyproject.toml plus the SDK's runtime dependencies, hash-locked
-# (release gate and live smoke job). Install with --require-hashes, then 'pip install --no-deps -e .'.
+# (release gate and live smoke job). Install with --require-hashes, then 'pip install --no-deps --no-build-isolation .'.
 # Regenerate with scripts/relock.sh; see README.md in this directory.
 anyio==4.16.0 \
     --hash=sha256:59bb03251907983d1603d27c3087ddb1e93299ea2163adcdba37899a4fb12ffb \

@@ -10,7 +10,7 @@
 Every file is installed with `pip install --require-hashes --only-binary :all: -r <file>`, so a
 changed or substituted artifact fails the job. The dev tools are installed together with
 `requirements.txt` (it holds the `hatchling` backend), then the project itself with
-`pip install --no-deps --no-build-isolation -e .`.
+`pip install --no-deps --no-build-isolation .`.
 
 ## Re-locking
 

@@ -248,3 +248,14 @@ def test_relock_never_truncates_a_lock_when_the_resolver_fails(tmp_path: Path) -
     for lock in locks:
         text = (work / ".github" / "release-tools" / lock.name).read_text(encoding="utf-8")
         assert text == "KEEP\n", lock.name
+
+
+@pytest.mark.parametrize("workflow", ["release.yml", "smoke.yml"])
+def test_hash_locked_jobs_install_the_project_without_editable_mode(workflow: str) -> None:
+    # With --no-build-isolation only the hash-locked tools are present, and hatchling's editable
+    # build needs the `editables` package, which is not in them: `pip install -e .` fails there.
+    text = (WORKFLOWS / workflow).read_text(encoding="utf-8")
+    installs = [ln for ln in text.splitlines() if "--no-build-isolation" in ln]
+    assert installs, workflow
+    for line in installs:
+        assert " -e " not in f"{line} " and "--editable" not in line, line

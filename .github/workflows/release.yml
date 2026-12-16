@@ -93,7 +93,7 @@ jobs:
         run: |
           pip install --require-hashes --only-binary :all: \
             -r .github/release-tools/dev-requirements.txt -r .github/release-tools/requirements.txt
-          pip install --no-deps --no-build-isolation -e .
+          pip install --no-deps --no-build-isolation .
       - run: ruff check .
       - run: ruff format --check .
       - run: mypy src

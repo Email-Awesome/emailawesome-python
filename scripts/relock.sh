@@ -38,7 +38,7 @@ lock audit-requirements.txt \
 
 lock dev-requirements.txt \
   "# The dev extras of pyproject.toml plus the SDK's runtime dependencies, hash-locked" \
-  "$(printf '%s\n%s' "# (release gate and live smoke job). Install with --require-hashes, then 'pip install --no-deps -e .'." "# Regenerate with scripts/relock.sh; see README.md in this directory.")" \
+  "$(printf '%s\n%s' "# (release gate and live smoke job). Install with --require-hashes, then 'pip install --no-deps --no-build-isolation .'." "# Regenerate with scripts/relock.sh; see README.md in this directory.")" \
   "$root" pyproject.toml --extra dev
 
 lock runtime-requirements.txt \
